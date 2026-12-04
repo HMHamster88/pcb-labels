@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCB Labels — макет интерфейса</title>
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --panel: #ffffff;
+    --line: #e1e7ef;
+    --line-strong: #cdd6e2;
+    --text: #17202b;
+    --muted: #6f7b8a;
+    --muted-2: #98a3b1;
+    --brand: #2f6fed;
+    --brand-soft: #eaf1ff;
+    --brand-strong: #1f5ad4;
+    --red: #d00000;
+    --green: #0f9d58;
+    --shadow: 0 8px 28px rgba(24, 39, 75, .10), 0 2px 6px rgba(24, 39, 75, .06);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    min-width: 1220px;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg.icon { width: 16px; height: 16px; flex: none; }
+  .muted { color: var(--muted); }
+  .tiny { font-size: 11px; }
+
+  /* top bar */
+  .topbar {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 0 18px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.2px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, #3d7bf7, #2459c9);
+    color: #fff; box-shadow: 0 4px 10px rgba(47,111,237,.35);
+  }
+  .brand small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: .2px; }
+  .nav { display: flex; gap: 4px; align-items: center; }
+  .nav button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 8px 11px; border-radius: 7px; font-weight: 600;
+  }
+  .nav button:hover { background: #f4f6f9; color: var(--text); }
+  .nav button.active { background: var(--brand-soft); color: var(--brand-strong); }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .save-state { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px #e7f6ee; }
+
+  .btn {
+    height: 34px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: #fff;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-weight: 600; font-size: 12.5px; white-space: nowrap;
+  }
+  .btn:hover { background: #f7f9fc; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(47,111,237,.28); }
+  .btn.primary:hover { background: var(--brand-strong); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: #f4f6f9; color: var(--text); }
+  .btn.wide { width: 100%; justify-content: center; }
+  .btn.dashed { border-style: dashed; color: var(--brand-strong); border-color: #b9cdf7; background: #f7faff; }
+  .btn.dashed:hover { background: #edf4ff; }
+  .btn.icon-only { width: 32px; padding: 0; justify-content: center; }
+
+  .mock-note {
+    height: 30px; display: flex; align-items: center; gap: 8px; justify-content: center;
+    background: #fff8e6; color: #7a5a13; border-bottom: 1px solid #f2e3b6;
+    font-size: 11.5px; letter-spacing: .1px;
+  }
+  .mock-note b { font-weight: 700; }
+  .mock-note a { color: #7a5a13; font-weight: 700; }
+
+  /* layout */
+  .screen { display: none; height: calc(100vh - 90px); min-height: 720px; }
+  .screen.active { display: grid; }
+  #screen-project { grid-template-columns: 302px minmax(0, 1fr) 324px; }
+  #screen-labels { grid-template-columns: 302px minmax(0, 1fr) 344px; }
+
+  .sidebar {
+    background: #fff; border-right: 1px solid var(--line);
+    overflow: auto; padding: 18px 16px;
+  }
+  .sidebar.right { border-right: 0; border-left: 1px solid var(--line); }
+  .crumbs { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
+  .crumbs b { color: var(--text); font-weight: 600; }
+  .project-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+  .project-title h1 { font-size: 19px; margin: 0; letter-spacing: -.3px; }
+  .project-title .btn { height: 28px; }
+
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: #fff; padding: 13px;
+  }
+  .card + .card { margin-top: 12px; }
+  .card-title { font-weight: 700; font-size: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .card-title span { color: var(--muted); font-weight: 500; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; }
+  .field label { color: var(--muted); font-size: 12px; }
+  .field .input-wrap { display: flex; align-items: center; gap: 5px; }
+  .input, .select {
+    height: 31px; border: 1px solid var(--line-strong); border-radius: 7px;
+    background: #fff; padding: 0 8px; width: 82px; outline: none;
+  }
+  .input:focus, .select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px #e8f0ff; }
+  .unit { color: var(--muted); font-size: 11px; }
+  .select { width: 126px; }
+  .hint { color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-2 .input { width: 100%; }
+
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px; }
+  .section-head h2 { font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 20px; padding: 0 7px; border-radius: 999px;
+    background: #f1f4f8; color: var(--muted); font-size: 10.5px; font-weight: 600;
+  }
+  .pill.blue { background: var(--brand-soft); color: var(--brand-strong); }
+  .pill.green { background: #e9f7ef; color: #0b7a45; }
+  .pill.orange { background: #fff0e8; color: #b34a13; }
+
+  .entries { display: flex; flex-direction: column; gap: 7px; }
+  .entry {
+    border: 1px solid var(--line); border-radius: 9px; padding: 9px 9px 8px;
+    background: #fff; transition: .15s ease;
+  }
+  .entry:hover { border-color: #c6d2e2; }
+  .entry.selected { border-color: #9dbaf4; background: #f8fbff; box-shadow: 0 0 0 3px #edf4ff; }
+  .entry-main { display: flex; align-items: flex-start; gap: 8px; }
+  .drag { color: #b8c2cf; margin-top: 2px; cursor: grab; }
+  .entry-name { font-weight: 700; font-size: 12.5px; line-height: 1.25; }
+  .entry-meta { color: var(--muted); font-size: 10.5px; margin-top: 3px; }
+  .entry-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .entry-tags { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+  .stepper { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 6px; height: 24px; overflow: hidden; background: #fff; }
+  .stepper button { width: 22px; height: 22px; border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; }
+  .stepper button:hover { background: #f1f4f8; }
+  .stepper span { min-width: 20px; text-align: center; font-size: 11.5px; font-weight: 700; }
+  .mirror-btn {
+    width: 26px; height: 24px; border-radius: 6px; border: 1px solid var(--line-strong);
+    background: #fff; display: grid; place-items: center; color: var(--muted);
+  }
+  .mirror-btn.on { border-color: #9dbaf4; background: var(--brand-soft); color: var(--brand-strong); }
+  .mirror-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .entry-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; }
+  .entry-foot .hint { font-size: 10px; }
+
+  /* canvas */
+  .canvas-area { min-width: 0; display: flex; flex-direction: column; background: #edf1f6; }
+  .canvas-toolbar {
+    height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    border-bottom: 1px solid var(--line); background: #fff;
+  }
+  .tool-group { display: flex; align-items: center; gap: 4px; padding-right: 10px; border-right: 1px solid var(--line); }
+  .tool-btn { height: 30px; padding: 0 9px; border: 1px solid transparent; background: transparent; border-radius: 7px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 11.5px; }
+  .tool-btn:hover { background: #f4f6f9; color: var(--text); }
+  .tool-btn.active { background: var(--brand-soft); color: var(--brand-strong); }
+  .zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .zoom .val { min-width: 44px; text-align: center; font-weight: 700; font-size: 11.5px; }
+  .page-indicator { color: var(--muted); font-size: 11.5px; padding-left: 10px; border-left: 1px solid var(--line); }
+
+  .workspace {
+    flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: center;
+    padding: 28px 24px 40px;
+    background-image: radial-gradient(#d9e1ec 0.7px, transparent 0.7px);
+    background-size: 16px 16px;
+  }
+  .paper-wrap { position: relative; }
+  .paper {
+    width: 520px; height: 735.43px; background: #fff; box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .paper img { display: block; width: 100%; height: 100%; }
+  .paper-caption { text-align: center; color: var(--muted); font-size: 10.5px; margin-top: 10px; }
+  .paper-caption b { color: var(--text); }
+  .open-11 {
+    position: absolute; right: 10px; top: 10px; z-index: 2;
+    height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid #d8e0ea;
+    background: rgba(255,255,255,.94); color: #415063; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px #0001;
+  }
+  .open-11:hover { background: #fff; }
+
+  .canvas-footer {
+    height: 38px; display: flex; align-items: center; gap: 14px; padding: 0 16px;
+    background: #fff; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px;
+  }
+  .canvas-footer b { color: var(--text); }
+
+  /* right inspector */
+  .inspector-title { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 2px 0 12px; }
+  .label-preview-card {
+    border: 1px solid var(--line); border-radius: 10px; background:
+      linear-gradient(#fbfdff, #f7faff);
+    padding: 12px; display: grid; place-items: center; min-height: 240px;
+  }
+  .label-preview-card img { width: 108px; height: auto; display: block; filter: drop-shadow(0 3px 5px #1d355710); }
+  .inspector-name { font-size: 17px; font-weight: 750; letter-spacing: -.2px; margin: 14px 0 4px; }
+  .inspector-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+  .inspector .field { padding: 8px 0; border-top: 1px solid #eef2f7; margin: 0; }
+  .inspector .field:first-of-type { border-top: 0; }
+  .switch { width: 34px; height: 20px; border-radius: 999px; background: #d7dee8; position: relative; border: 0; padding: 0; transition: .15s; }
+  .switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px; box-shadow: 0 1px 3px #0002; transition: .15s; }
+  .switch.on { background: var(--brand); }
+  .switch.on::after { left: 16px; }
+  .note {
+    background: #f7f9fc; border: 1px solid #e7ecf3; border-radius: 9px;
+    padding: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 14px;
+  }
+  .note b { color: var(--text); }
+  .legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .legend div { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; background: #17202b; }
+  .swatch.red { background: var(--red); }
+
+  /* projects list */
+  #screen-projects { display: none; height: calc(100vh - 90px); min-height: 720px; overflow: auto; }
+  #screen-projects.active { display: block; }
+  .projects-page { max-width: 1160px; margin: 0 auto; padding: 30px 26px 70px; }
+  .projects-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+  .projects-head h1 { font-size: 26px; margin: 4px 0 0; letter-spacing: -.6px; }
+  .projects-actions { display: flex; gap: 8px; padding-top: 4px; }
+  .projects-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .project-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; display: flex; flex-direction: column;
+    transition: .16s ease;
+  }
+  .project-card:hover { border-color: #b9c9df; box-shadow: 0 10px 26px rgba(24,39,75,.09); transform: translateY(-1px); }
+  .project-thumb { height: 218px; background: #f3f6fb; border-bottom: 1px solid var(--line); position: relative; overflow: hidden; }
+  .project-thumb img { width: 172%; height: auto; display: block; position: absolute; left: -5%; top: -2%; }
+  .project-thumb::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 -24px 30px -18px #0b1c3314; pointer-events: none; }
+  .thumb-badge {
+    position: absolute; right: 9px; top: 9px; z-index: 1;
+    background: rgba(255,255,255,.94); border: 1px solid #dbe4ef; border-radius: 999px;
+    padding: 3px 8px; font-size: 10px; font-weight: 700; color: #506074;
+  }
+  .project-card-body { padding: 13px 14px 8px; flex: 1; }
+  .project-card-title { font-size: 15px; font-weight: 750; letter-spacing: -.2px; }
+  .project-card-meta { color: var(--muted); font-size: 10.5px; margin-top: 4px; }
+  .project-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .project-card-foot { padding: 9px 14px 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .project-card-foot .btn.primary { box-shadow: none; }
+  .project-new {
+    min-height: 390px; border: 1.5px dashed #b9c9df; border-radius: 12px;
+    background: #f8fafd; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center;
+  }
+  .project-new:hover { border-color: #8fadde; background: #f4f8ff; color: var(--text); }
+  .project-new .plus {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: #fff; border: 1px solid #cfdcec; color: var(--brand); font-size: 24px; line-height: 1;
+    box-shadow: 0 3px 10px #1d35570d; margin-bottom: 2px;
+  }
+  .project-new b { font-size: 14px; color: var(--text); }
+  .project-new .hint { max-width: 220px; }
+  .projects-tip {
+    margin-top: 22px; border: 1px solid #dce7f8; background: #f4f8ff; color: #40536d;
+    border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start;
+    font-size: 11.5px; line-height: 1.55;
+  }
+  .projects-tip b { color: #1d3557; }
+  .tip-icon {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--brand); color: #fff;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; margin-top: 1px;
+  }
+
+  /* labels library */
+  .search { position: relative; margin: 4px 0 12px; }
+  .search input {
+    width: 100%; height: 34px; border: 1px solid var(--line-strong); border-radius: 8px;
+    padding: 0 10px 0 32px; background: #fbfcfe; outline: none;
+  }
+  .search svg { position: absolute; left: 10px; top: 9px; color: var(--muted-2); }
+  .label-list { display: flex; flex-direction: column; gap: 6px; }
+  .label-item {
+    border: 1px solid var(--line); border-radius: 9px; padding: 10px;
+    background: #fff; cursor: pointer;
+  }
+  .label-item:hover { border-color: #c6d2e2; }
+  .label-item.selected { border-color: #9dbaf4; background: #f8fbff; box-shadow: 0 0 0 3px #edf4ff; }
+  .label-item .name { font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .label-item .meta { color: var(--muted); font-size: 10.5px; margin-top: 4px; }
+  .label-item .used { margin-top: 6px; }
+
+  .editor-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .editor-head h1 { font-size: 20px; margin: 0; letter-spacing: -.35px; }
+  .editor-head .spacer { flex: 1; }
+  .editor-scroll { overflow: auto; height: calc(100% - 48px); padding-right: 4px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row { display: flex; flex-direction: column; gap: 5px; }
+  .form-row > label { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .form-row .input, .form-row .select { width: 100%; height: 34px; }
+  .segmented { display: inline-flex; background: #f1f4f8; border-radius: 8px; padding: 3px; gap: 2px; height: 34px; }
+  .segmented button { border: 0; background: transparent; border-radius: 6px; padding: 0 11px; color: var(--muted); font-weight: 650; font-size: 11.5px; }
+  .segmented button.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px #1d355714; }
+  .pin-table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+  .pin-table th { text-align: left; color: var(--muted); font-size: 10.5px; font-weight: 650; padding: 0 4px 2px; }
+  .pin-table td { background: #fbfcfe; border-top: 1px solid #edf1f6; border-bottom: 1px solid #edf1f6; padding: 3px 5px; }
+  .pin-table tr td:first-child { border-left: 1px solid #edf1f6; border-radius: 7px 0 0 7px; }
+  .pin-table tr td:last-child { border-right: 1px solid #edf1f6; border-radius: 0 7px 7px 0; }
+  .pin-cell { display: flex; align-items: center; gap: 6px; }
+  .pin-cell input { flex: 1; border: 0; background: transparent; height: 26px; outline: none; font-weight: 600; font-size: 12px; min-width: 0; }
+  .pin-cell input:focus { background: #fff; box-shadow: 0 0 0 2px #dce9ff; border-radius: 4px; }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e2; background: #17202b; flex: none; cursor: pointer; }
+  .color-dot.red { background: var(--red); }
+  .row-no { color: var(--muted-2); font-size: 10px; width: 18px; text-align: right; }
+  .pin-scroll { max-height: 306px; overflow: hidden; position: relative; }
+  .pin-scroll::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 54px;
+    background: linear-gradient(transparent, #fff); pointer-events: none;
+  }
+  .pin-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .preview-big { border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(#fbfdff, #f7faff); padding: 16px; display: grid; place-items: center; }
+  .preview-big img { width: 210px; height: auto; filter: drop-shadow(0 4px 7px #1d355712); }
+  .preview-caption { text-align: center; color: var(--muted); font-size: 10.5px; margin-top: 10px; }
+  .check { display: flex; align-items: flex-start; gap: 7px; color: #0b7a45; font-size: 11px; line-height: 1.45; }
+  .check svg { margin-top: 1px; }
+
+  /* lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    background: rgba(20, 30, 45, .62); backdrop-filter: blur(2px);
+    padding: 24px; overflow: auto;
+  }
+  .lightbox.open { display: block; }
+  .lightbox-inner { width: 794px; margin: 0 auto; position: relative; }
+  .lightbox-inner img { width: 794px; height: auto; display: block; background: #fff; box-shadow: 0 20px 60px #0006; }
+  .lightbox-bar { display: flex; align-items: center; justify-content: space-between; color: #fff; margin-bottom: 12px; }
+  .lightbox-bar b { font-size: 14px; }
+  .lightbox-bar button { height: 32px; border-radius: 7px; border: 1px solid #ffffff55; background: #ffffff18; color: #fff; padding: 0 11px; font-weight: 600; }
+
+  @media (max-width: 1320px) {
+    body { min-width: 1100px; }
+    #screen-project { grid-template-columns: 280px minmax(0, 1fr) 300px; }
+    #screen-labels { grid-template-columns: 280px minmax(0, 1fr) 320px; }
+    .paper { width: 460px; height: 650.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mock-note">
+  <b>Статический макет интерфейса</b> — показывает структуру экранов и пример реально сгенерированного SVG.
+  <a href="#" id="open-lightbox-2">Открыть пример SVG в масштабе 1:1</a>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 2"/><path d="M7 8h10M7 12h7M7 16h5"/></svg>
+    </div>
+    <div>PCB Labels<small>наклейки для плат</small></div>
+  </div>
+  <nav class="nav">
+    <button data-screen="projects">Проекты</button>
+    <button class="active" data-screen="project">Редактор</button>
+    <button data-screen="labels">Библиотека меток</button>
+  </nav>
+  <div class="top-actions">
+    <div class="save-state"><span class="dot-ok"></span> Сохранено 12:04</div>
+    <button class="btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></svg>Сохранить</button>
+    <button class="btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>Экспорт</button>
+    <button class="btn primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8V4h10v4"/><rect x="5" y="8" width="14" height="8" rx="1"/><path d="M7 16h10v4H7z"/></svg>Печать</button>
+  </div>
+</header>
+
+<!-- ================= PROJECTS ================= -->
+<main id="screen-projects" class="screen">
+  <div class="projects-page">
+    <div class="projects-head">
+      <div>
+        <div class="crumbs">Рабочее пространство</div>
+        <h1>Проекты</h1>
+        <p class="muted" style="margin:6px 0 0;max-width:560px;line-height:1.5">
+          Каждый проект — свой набор меток, шаг сетки и лист A4. Метки берутся из общей библиотеки, поэтому изменение ширины или пинов сразу видно во всех проектах.
+        </p>
+      </div>
+      <div class="projects-actions">
+        <button class="btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21V9m0 0 4 4m-4-4-4 4"/><path d="M5 4h14"/></svg>Импорт JSON</button>
+        <button class="btn primary">＋ Новый проект</button>
+      </div>
+    </div>
+
+    <div class="projects-grid">
+      <article class="project-card">
+        <div class="project-thumb">
+          <img src="example-output-page1.svg" alt="Миниатюра листа проекта Метеостанция v2">
+          <span class="thumb-badge">A4 · 9 наклеек</span>
+        </div>
+        <div class="project-card-body">
+          <div class="project-card-title">Метеостанция v2</div>
+          <div class="project-card-meta">6 позиций · лист A4 · изменён сегодня, 12:04</div>
+          <div class="project-card-tags"><span class="pill blue">2 колонки</span><span class="pill orange">зеркальная</span><span class="pill">текст вертикально</span></div>
+        </div>
+        <div class="project-card-foot">
+          <button class="btn primary" style="height:30px">Открыть</button>
+          <button class="btn icon-only" title="Меню">⋯</button>
+        </div>
+      </article>
+
+      <article class="project-card">
+        <div class="project-thumb">
+          <img src="example-output-robot.svg" alt="Миниатюра листа проекта Робот-манипулятор">
+          <span class="thumb-badge">A4 · 7 наклеек</span>
+        </div>
+        <div class="project-card-body">
+          <div class="project-card-title">Робот-манипулятор</div>
+          <div class="project-card-meta">4 позиции · лист A4 · изменён вчера</div>
+          <div class="project-card-tags"><span class="pill">1 колонка</span><span class="pill blue">текст вертикально</span></div>
+        </div>
+        <div class="project-card-foot">
+          <button class="btn" style="height:30px">Открыть</button>
+          <button class="btn icon-only" title="Меню">⋯</button>
+        </div>
+      </article>
+
+      <button class="project-new">
+        <span class="plus">＋</span>
+        <b>Создать проект</b>
+        <span class="hint">Выберите метки из общей библиотеки и соберите лист</span>
+      </button>
+    </div>
+
+    <div class="projects-tip">
+      <div class="tip-icon">i</div>
+      <div>
+        <b>Данные хранятся в localStorage.</b> Проект можно выгрузить в JSON и импортировать на другом компьютере — вместе с используемыми метками, чтобы ссылки не потерялись.
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================= PROJECT EDITOR ================= -->
+<main id="screen-project" class="screen active">
+  <aside class="sidebar left">
+    <div class="crumbs">Проекты / <b>Метеостанция v2</b></div>
+    <div class="project-title">
+      <h1>Метеостанция v2</h1>
+      <button class="btn icon-only" title="Меню проекта">⋯</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Параметры листа <span>A4</span></div>
+      <div class="field">
+        <label for="page">Формат</label>
+        <select id="page" class="select"><option>A4 · 210×297 мм</option><option>A5 · 148×210 мм</option></select>
+      </div>
+      <div class="grid-2">
+        <div class="field" style="display:block;margin:0">
+          <label for="margin" style="display:block;margin-bottom:4px">Поле</label>
+          <div class="input-wrap"><input id="margin" class="input" value="10"><span class="unit">мм</span></div>
+        </div>
+        <div class="field" style="display:block;margin:0">
+          <label for="gap" style="display:block;margin-bottom:4px">Зазор</label>
+          <div class="input-wrap"><input id="gap" class="input" value="2.54"><span class="unit">мм</span></div>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:8px">Шаг сетки задаётся у каждой метки отдельно в библиотеке.</div>
+    </div>
+
+    <div class="section-head">
+      <h2>Метки в проекте</h2>
+      <span class="pill">9 экземпляров</span>
+    </div>
+
+    <div class="entries">
+      <div class="entry">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">Arduino Nano</div>
+            <div class="entry-meta">30 пинов · 2 колонки · 12 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>1</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill blue">2 колонки</span><span class="pill">Горизонтально</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn" title="Отражение колонок" disabled>⇄</button>
+        </div>
+      </div>
+
+      <div class="entry selected">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">Arduino Nano</div>
+            <div class="entry-meta">30 пинов · 2 колонки · 12 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>1</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill orange">Зеркальная</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn on" title="Отражение колонок">⇄</button>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">Pico</div>
+            <div class="entry-meta">20 пинов · 1 колонка · 12 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>2</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill">1 колонка</span><span class="pill">Горизонтально</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn" title="Только для 2 колонок" disabled>⇄</button>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">ESP32-ETH01</div>
+            <div class="entry-meta">13 пинов · 1 колонка · 16 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>1</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill">1 колонка</span><span class="pill">Горизонтально</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn" title="Только для 2 колонок" disabled>⇄</button>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">I2C</div>
+            <div class="entry-meta">4 пина · 1 колонка · 9 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>3</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill">1 колонка</span><span class="pill">Горизонтально</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn" title="Только для 2 колонок" disabled>⇄</button>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="entry-main">
+          <span class="drag">⠿</span>
+          <div>
+            <div class="entry-name">UART</div>
+            <div class="entry-meta">4 пина · 1 колонка · 9 мм</div>
+          </div>
+          <div class="entry-actions">
+            <div class="stepper"><button>−</button><span>1</span><button>＋</button></div>
+          </div>
+        </div>
+        <div class="entry-foot">
+          <div class="entry-tags"><span class="pill blue">Текст вертикально</span><span class="pill">1 колонка</span><span class="pill">шаг 2.54</span></div>
+          <button class="mirror-btn" title="Только для 2 колонок" disabled>⇄</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn dashed wide" style="margin-top:10px">＋ Добавить метку из библиотеки</button>
+  </aside>
+
+  <section class="canvas-area">
+    <div class="canvas-toolbar">
+      <div class="tool-group">
+        <button class="tool-btn active"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Сетка</button>
+        <button class="tool-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"/></svg>Контуры реза</button>
+      </div>
+      <div class="zoom">
+        <button class="tool-btn icon-only">−</button>
+        <span class="val">70%</span>
+        <button class="tool-btn icon-only">＋</button>
+        <button class="tool-btn">По размеру</button>
+      </div>
+      <div class="page-indicator">Страница <b>1</b> из <b>1</b></div>
+    </div>
+
+    <div class="workspace">
+      <div class="paper-wrap">
+        <div class="paper">
+          <button class="open-11" id="open-lightbox">Открыть 1:1</button>
+          <img src="example-output-page1.svg" alt="Сгенерированный лист A4 с наклейками">
+        </div>
+        <div class="paper-caption"><b>A4 · 210 × 297 мм</b> · это настоящий SVG, сгенерированный по правилам из плана</div>
+      </div>
+    </div>
+
+    <div class="canvas-footer">
+      <span><b>9</b> наклеек</span>
+      <span><b>6</b> позиций</span>
+      <span>Заполнено <b>~18%</b> листа</span>
+      <span style="margin-left:auto">Все элементы в масштабе 1:1 · единицы: мм</span>
+    </div>
+  </section>
+
+  <aside class="sidebar right inspector">
+    <div class="inspector-title">Выбранная метка</div>
+
+    <div class="label-preview-card">
+      <img src="label-nano-mirrored.svg" alt="Превью метки Arduino Nano, зеркальная">
+    </div>
+
+    <div class="inspector-name">Arduino Nano</div>
+    <div class="inspector-meta">
+      <span class="pill blue">2 колонки</span>
+      <span class="pill">30 пинов</span>
+      <span class="pill">12 мм</span>
+      <span class="pill">шаг 2.54</span>
+    </div>
+
+    <div class="field">
+      <label>Повторений</label>
+      <div class="stepper"><button>−</button><span>1</span><button>＋</button></div>
+    </div>
+    <div class="field">
+      <label>Зеркальная</label>
+      <button class="switch on" aria-label="Зеркальная метка"></button>
+    </div>
+    <div class="hint">Меняет колонки местами, чтобы наклеить метку с обратной стороны платы. Текст остаётся читаемым.</div>
+
+    <button class="btn wide" style="margin-top:14px">Открыть в библиотеке</button>
+
+    <div class="note">
+      <b>Общая метка.</b> Шаг сетки, ширина, пины и ориентация задаются один раз в библиотеке. Изменения сразу применяются ко всем проектам, где используется эта метка.
+    </div>
+
+    <div class="legend">
+      <div><span class="swatch"></span> чёрный — сигнальные пины (по умолчанию)</div>
+      <div><span class="swatch red"></span> красный — питание, можно выбрать для любого пина</div>
+    </div>
+  </aside>
+</main>
+
+<!-- ================= LABEL LIBRARY ================= -->
+<main id="screen-labels" class="screen">
+  <aside class="sidebar left">
+    <div class="crumbs">Библиотека / <b>Все метки</b></div>
+    <div class="project-title">
+      <h1>Метки</h1>
+      <button class="btn dashed" style="height:30px">＋ Новая</button>
+    </div>
+    <div class="search">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input placeholder="Поиск по названию…">
+    </div>
+    <div class="label-list">
+      <div class="label-item selected">
+        <div class="name">Arduino Nano <span class="pill blue">2 кол.</span></div>
+        <div class="meta">30 пинов · 15 строк · 12 мм · шаг 2.54</div>
+        <div class="used"><span class="pill green">2 проекта</span></div>
+      </div>
+      <div class="label-item">
+        <div class="name">Pico</div>
+        <div class="meta">20 пинов · 20 строк · 12 мм · шаг 2.54</div>
+        <div class="used"><span class="pill green">1 проект</span></div>
+      </div>
+      <div class="label-item">
+        <div class="name">ESP32-ETH01</div>
+        <div class="meta">13 пинов · 13 строк · 16 мм · шаг 2.54</div>
+        <div class="used"><span class="pill green">1 проект</span></div>
+      </div>
+      <div class="label-item">
+        <div class="name">I2C</div>
+        <div class="meta">4 пина · 4 строки · 9 мм · шаг 2.54</div>
+        <div class="used"><span class="pill green">1 проект</span></div>
+      </div>
+      <div class="label-item">
+        <div class="name">UART</div>
+        <div class="meta">4 пина · 4 строки · 9 мм · шаг 2.54 · текст вертикально</div>
+        <div class="used"><span class="pill green">1 проект</span></div>
+      </div>
+      <div class="label-item">
+        <div class="name">Servo</div>
+        <div class="meta">3 пина · 3 строки · 9 мм · шаг 2.0</div>
+        <div class="used"><span class="pill">не используется</span></div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:14px">Название метки уникально. Удаление метки, которая используется в проектах, потребует подтверждения.</div>
+  </aside>
+
+  <section class="canvas-area" style="background:#f7f9fc">
+    <div class="editor-scroll" style="padding:20px 22px">
+      <div class="editor-head">
+        <h1>Arduino Nano</h1>
+        <span class="pill green">Сохранено</span>
+        <div class="spacer"></div>
+        <button class="btn">Дублировать</button>
+        <button class="btn" style="color:#b42318">Удалить</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Основное</div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label>Название (уникальное)</label>
+            <input class="input" value="Arduino Nano">
+          </div>
+          <div class="form-row">
+            <label>Ширина</label>
+            <div class="input-wrap" style="display:flex;align-items:center;gap:6px">
+              <input class="input" value="12" style="flex:1">
+              <span class="unit">мм</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Колонки</label>
+            <div class="segmented"><button>1</button><button class="active">2</button></div>
+          </div>
+          <div class="form-row">
+            <label>Шаг сетки</label>
+            <div class="input-wrap" style="display:flex;align-items:center;gap:6px">
+              <input class="input" value="2.54" style="flex:1">
+              <span class="unit">мм</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Ориентация текста</label>
+            <div class="segmented"><button class="active">Горизонтально</button><button>Вертикально</button></div>
+          </div>
+          <div class="form-row">
+            <label>Направление вертикального текста</label>
+            <div class="segmented"><button class="active">Снизу вверх</button><button>Сверху вниз</button></div>
+          </div>
+          <div class="form-row">
+            <label>Название сбоку <span class="tiny muted">(для 1 колонки)</span></label>
+            <div class="segmented" style="opacity:.45;pointer-events:none"><button>Слева</button><button class="active">Справа</button></div>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:10px">Шаг сетки задаётся для этой метки. Поворачиваются только надписи пинов; контур и строки остаются на месте. Размер шрифта подбирается отдельно для каждого пина.</div>
+        <div class="field" style="margin-top:12px">
+          <label>Печатать название на наклейке</label>
+          <button class="switch on" aria-label="Печатать название"></button>
+        </div>
+        <div class="hint">При 2 колонках название печатается вертикально в центральном жёлобе, при 1 колонке — вертикально сбоку; сторону можно выбрать. Размер шрифта каждого пина и названия подбирается автоматически, чтобы надписи не пересекались и не выходили за контур.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Пины <span>30 пинов · 15 строк</span></div>
+        <table class="pin-table">
+          <thead>
+            <tr>
+              <th style="width:24px"></th>
+              <th>Левая колонка</th>
+              <th>Правая колонка</th>
+              <th style="width:24px"></th>
+            </tr>
+          </thead>
+        </table>
+        <div class="pin-scroll">
+          <table class="pin-table">
+            <tbody>
+              <tr>
+                <td class="row-no">1</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot red" title="Красный"></span><input value="VIN"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot" title="Чёрный"></span><input value="TX1"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">2</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="GND"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="RX0"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">3</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="RST"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="RST"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">4</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot red"></span><input value="5V"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="GND"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">5</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="A7"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="D2"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">6</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="A6"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="D3"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">7</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="A5"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="D4"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+              <tr>
+                <td class="row-no">8</td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="A4"></div></td>
+                <td><div class="pin-cell"><span class="drag">⠿</span><span class="color-dot"></span><input value="D5"></div></td>
+                <td><button class="btn ghost icon-only" style="height:24px;width:24px">×</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pin-foot">
+          <button class="btn dashed">＋ Добавить строку</button>
+          <span class="hint">Прокрутите, чтобы увидеть все 15 строк</span>
+        </div>
+        <div class="note" style="margin-top:10px">
+          <b>Порядок пинов.</b> При 2 колонках первая половина списка — левая колонка сверху вниз, вторая половина — правая колонка сверху вниз. Поэтому строка 1 = VIN / TX1, строка 2 = GND / RX0 и т.д.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar right">
+    <div class="inspector-title">Предпросмотр метки</div>
+    <div class="preview-big">
+      <img src="label-nano.svg" alt="Превью метки Arduino Nano с сеткой 2.54 мм">
+    </div>
+    <div class="preview-caption">1:1, шаг 2.54 мм · высота 38.1 мм</div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-title">Проверка</div>
+      <div class="check">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>
+        <span>Все 30 пинов помещаются в ширину 12 мм. Шрифт 2 мм, автоподбор не потребовался.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Используется</div>
+      <div class="hint">Метеостанция v2 — 2 экземпляра (обычная + зеркальная)<br>Робот-манипулятор — 1 экземпляр</div>
+    </div>
+
+    <div class="note">
+      <b>Как считается размер.</b> Высота = число строк × шаг сетки проекта. Для Arduino Nano: 15 × 2.54 = 38.1 мм. Ширина задаётся вручную.
+    </div>
+  </aside>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-inner">
+    <div class="lightbox-bar">
+      <b>Пример сгенерированного SVG · A4 · 210 × 297 мм</b>
+      <button id="close-lightbox">Закрыть</button>
+    </div>
+    <img src="example-output-page1.svg" alt="Пример SVG в масштабе 1:1">
+  </div>
+</div>
+
+<script>
+  const screens = {
+    projects: document.getElementById('screen-projects'),
+    project: document.getElementById('screen-project'),
+    labels: document.getElementById('screen-labels'),
+  }
+  document.querySelectorAll('[data-screen]').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-screen]').forEach((b) => b.classList.toggle('active', b === button))
+      for (const [key, el] of Object.entries(screens)) el.classList.toggle('active', key === button.dataset.screen)
+      window.scrollTo(0, 0)
+    })
+  })
+
+  const lightbox = document.getElementById('lightbox')
+  const open = () => lightbox.classList.add('open')
+  const close = () => lightbox.classList.remove('open')
+  document.getElementById('open-lightbox').addEventListener('click', open)
+  document.getElementById('open-lightbox-2').addEventListener('click', (event) => { event.preventDefault(); open() })
+  document.getElementById('close-lightbox').addEventListener('click', close)
+  lightbox.addEventListener('click', (event) => { if (event.target === lightbox) close() })
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close() })
+</script>
+</body>
+</html>
+
