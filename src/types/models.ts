@@ -69,6 +69,7 @@ export interface LabelLayout {
 }
 
 export interface PlacedLabel {
+  entryId: string
   label: LabelDefinition
   mirrorX: boolean
   mirrorY: boolean

@@ -14,7 +14,9 @@ function renderPage(
       (placement) =>
         `<g transform="translate(${formatNumber(placement.x)} ${formatNumber(
           placement.y,
-        )})" data-label-id="${escapeXml(placement.label.id)}">${placement.inner}</g>`,
+        )})" data-entry-id="${escapeXml(placement.entryId)}" data-label-id="${escapeXml(
+          placement.label.id,
+        )}">${placement.inner}</g>`,
     )
     .join('')
 

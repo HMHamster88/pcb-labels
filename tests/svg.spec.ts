@@ -11,6 +11,7 @@ describe('svg generation', () => {
     expect(result.instanceCount).toBe(1)
     expect(result.pages[0]).toContain('width="210mm" height="297mm"')
     expect(result.pages[0]).toContain('viewBox="0 0 210 297"')
+    expect(result.pages[0]).toContain('data-entry-id="')
     expect(result.pages[0]).not.toContain('NaN')
     expect(result.pages[0]).not.toContain('Infinity')
   })

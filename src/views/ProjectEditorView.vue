@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
+import { usePrintSelectionStore } from '@/stores/printSelection'
 import { useI18n } from '@/i18n'
 import { useToast } from '@/composables/useToast'
 import { generateProjectSheets } from '@/lib/svg'
@@ -13,6 +14,7 @@ import SheetPreview from '@/components/SheetPreview.vue'
 import Icon from '@/components/Icon.vue'
 
 const store = useAppStore()
+const selectionStore = usePrintSelectionStore()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -20,10 +22,25 @@ const { showToast } = useToast()
 
 const projectId = computed(() => String(route.params.id ?? ''))
 const project = computed(() => store.getProject(projectId.value))
+const entryIds = computed(() => project.value?.labels.map((entry) => entry.id) ?? [])
+const selectedCount = computed(() =>
+  selectionStore.selectedCount(projectId.value, entryIds.value),
+)
+const noneSelected = computed(() => selectedCount.value === 0)
+const allSelected = computed(
+  () => entryIds.value.length > 0 && selectedCount.value === entryIds.value.length,
+)
+const showOnlySelected = ref(false)
+const previewProject = computed(() => {
+  if (!project.value) return undefined
+  return showOnlySelected.value
+    ? selectionStore.filterProject(project.value)
+    : project.value
+})
 
 const sheets = computed(() =>
-  project.value
-    ? generateProjectSheets(project.value, store.labels)
+  previewProject.value
+    ? generateProjectSheets(previewProject.value, store.labels)
     : { pages: [], pageCount: 0, instanceCount: 0 },
 )
 
@@ -61,6 +78,14 @@ watch(
     currentPage.value = 0
     nextTick(() => fitZoom())
   },
+)
+
+watch(
+  entryIds,
+  (ids) => {
+    if (project.value) selectionStore.ensure(projectId.value, ids)
+  },
+  { immediate: true },
 )
 
 function fitZoom(): void {
@@ -130,6 +155,32 @@ function toggleMirrorY(entry: ProjectLabelEntry): void {
   store.updateProjectLabel(projectId.value, entry.id, { mirrorY: !entry.mirrorY })
 }
 
+function isSelectedForPrint(entryId: string): boolean {
+  return selectionStore.isSelected(projectId.value, entryId)
+}
+
+function toggleSelection(entryId: string): void {
+  selectionStore.toggle(projectId.value, entryId, entryIds.value)
+}
+
+function selectAllEntries(): void {
+  selectionStore.selectAll(projectId.value, entryIds.value)
+}
+
+function clearSelection(): void {
+  selectionStore.clear(projectId.value)
+}
+
+function selectEntryFromPreview(entryId: string): void {
+  selectedEntryId.value = entryId
+  nextTick(() => {
+    const card = [...document.querySelectorAll<HTMLElement>('.entry-card')].find(
+      (element) => element.dataset.entryId === entryId,
+    )
+    card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  })
+}
+
 function saveName(): void {
   if (!project.value) return
   const name = nameDraft.value.trim()
@@ -157,13 +208,24 @@ function setGap(value: number): void {
   savePage()
 }
 
-function exportSvg(): void {
-  if (!project.value) return
-  if (sheets.value.pageCount > 1) {
+function downloadSheets(targetProject: typeof project.value): void {
+  if (!targetProject) return
+  const result = generateProjectSheets(targetProject, store.labels)
+  if (result.pageCount > 1) {
     showToast(t('editor.multiPageZip'), 'info', 4200)
   }
-  downloadProjectSheets(project.value.name, sheets.value.pages)
+  downloadProjectSheets(targetProject.name, result.pages)
   showToast(t('toast.exported'), 'success')
+}
+
+function exportSvgSelected(): void {
+  if (!project.value || noneSelected.value) return
+  downloadSheets(selectionStore.filterProject(project.value))
+}
+
+function exportSvgAll(): void {
+  if (!project.value) return
+  downloadSheets(project.value)
 }
 
 function exportJson(): void {
@@ -174,8 +236,17 @@ function exportJson(): void {
   showToast(t('toast.exported'), 'success')
 }
 
-function print(): void {
-  router.push(`/print/${projectId.value}`)
+function printSelected(): void {
+  if (noneSelected.value) return
+  router.push({ name: 'print', params: { id: projectId.value } })
+}
+
+function printAll(): void {
+  router.push({
+    name: 'print',
+    params: { id: projectId.value },
+    query: { all: '1' },
+  })
 }
 
 function saveNow(): void {
@@ -211,13 +282,33 @@ function saveNow(): void {
           <Icon name="download" />
           {{ t('editor.exportJson') }}
         </button>
-        <button class="btn" type="button" @click="exportSvg">
+        <button
+          class="btn"
+          type="button"
+          :disabled="noneSelected"
+          :title="t('editor.exportSelectedHint')"
+          @click="exportSvgSelected"
+        >
           <Icon name="download" />
           {{ t('editor.exportSvg') }}
         </button>
-        <button class="btn btn-primary" type="button" @click="print">
+        <button class="btn" type="button" :title="t('editor.exportAllHint')" @click="exportSvgAll">
+          <Icon name="download" />
+          {{ t('editor.exportAllSvg') }}
+        </button>
+        <button
+          class="btn btn-primary"
+          type="button"
+          :disabled="noneSelected"
+          :title="t('editor.printSelectedHint')"
+          @click="printSelected"
+        >
           <Icon name="print" />
-          {{ t('editor.print') }}
+          {{ t('editor.printSelected') }}
+        </button>
+        <button class="btn" type="button" :title="t('editor.printAllHint')" @click="printAll">
+          <Icon name="print" />
+          {{ t('editor.printAll') }}
         </button>
       </div>
     </div>
@@ -279,15 +370,46 @@ function saveNow(): void {
           <span class="pill">{{ positionsCount }}</span>
         </div>
 
+        <div v-if="project.labels.length" class="selection-toolbar">
+          <span class="hint">
+            {{
+              t('editor.selectedForPrint', {
+                selected: selectedCount,
+                total: entryIds.length,
+              })
+            }}
+          </span>
+          <div class="row-actions">
+            <button class="btn btn-sm" type="button" :disabled="allSelected" @click="selectAllEntries">
+              {{ t('editor.selectAll') }}
+            </button>
+            <button class="btn btn-sm" type="button" :disabled="noneSelected" @click="clearSelection">
+              {{ t('editor.clearSelection') }}
+            </button>
+          </div>
+        </div>
+
         <div v-if="project.labels.length" class="entry-list">
           <div
             v-for="(entry, index) in project.labels"
             :key="entry.id"
             class="entry-card"
-            :class="{ selected: selectedEntryId === entry.id }"
+            :data-entry-id="entry.id"
+            :class="{
+              selected: selectedEntryId === entry.id,
+              'print-unselected': !isSelectedForPrint(entry.id),
+            }"
             @click="selectEntry(entry.id)"
           >
             <div class="entry-top">
+              <input
+                type="checkbox"
+                class="entry-checkbox"
+                :checked="isSelectedForPrint(entry.id)"
+                :aria-label="t('editor.selectForPrint')"
+                @click.stop
+                @change.stop="toggleSelection(entry.id)"
+              />
               <div class="entry-name">
                 {{ labelFor(entry)?.name ?? '—' }}
               </div>
@@ -382,6 +504,10 @@ function saveNow(): void {
         <div class="canvas-toolbar">
           <div class="toolbar-group">
             <span class="toolbar-label">{{ t('editor.preview') }}</span>
+            <label class="toolbar-check">
+              <input v-model="showOnlySelected" type="checkbox" />
+              <span>{{ t('editor.showOnlySelected') }}</span>
+            </label>
           </div>
           <div class="toolbar-group zoom-group">
             <button class="icon-btn" type="button" :title="t('editor.zoomOut')" @click="zoomOut">
@@ -417,10 +543,23 @@ function saveNow(): void {
         </div>
 
         <div ref="workspace" class="sheet-workspace">
-          <SheetPreview :svg="currentSvg" :zoom="zoom" />
-          <div v-if="project.labels.length === 0" class="sheet-hint">
+          <SheetPreview
+            :svg="currentSvg"
+            :zoom="zoom"
+            @select-entry="selectEntryFromPreview"
+          />
+          <div
+            v-if="project.labels.length === 0 || (showOnlySelected && noneSelected)"
+            class="sheet-hint"
+          >
             <Icon name="info" />
-            <span>{{ t('editor.noLabelsHint') }}</span>
+            <span>
+              {{
+                project.labels.length === 0
+                  ? t('editor.noLabelsHint')
+                  : t('editor.nothingSelected')
+              }}
+            </span>
           </div>
         </div>
 

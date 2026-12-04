@@ -4,6 +4,7 @@ import { clamp } from './format'
 import { layoutLabel } from './geometry'
 
 interface Instance {
+  entryId: string
   label: LabelDefinition
   mirrorX: boolean
   mirrorY: boolean
@@ -27,6 +28,7 @@ export function packProject(
     for (let i = 0; i < count; i += 1) {
       const layout = layoutLabel(label, entry.mirrorX, entry.mirrorY)
       instances.push({
+        entryId: entry.id,
         label,
         mirrorX: entry.mirrorX,
         mirrorY: entry.mirrorY,
@@ -65,6 +67,7 @@ export function packProject(
       finishPage()
     }
     placements.push({
+      entryId: instance.entryId,
       label: instance.label,
       mirrorX: instance.mirrorX,
       mirrorY: instance.mirrorY,
