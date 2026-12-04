@@ -19,12 +19,12 @@ export const VERTICAL_ROW_GAP = 0.7
 export const MIN_FONT_SIZE = 0.001
 export const FONT_FAMILY = 'Arial, Helvetica, sans-serif'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 export const STORAGE_KEY = 'pcb-labels:data:v1'
 export const BROKEN_STORAGE_KEY = 'pcb-labels:broken'
 export const LOCALE_STORAGE_KEY = 'pcb-labels:locale'
 export const PROJECT_EXPORT_FORMAT = 'pcb-labels/project'
-export const PROJECT_EXPORT_VERSION = 1
+export const PROJECT_EXPORT_VERSION = 2
 
 export const MAX_LABEL_NAME = 40
 export const MAX_PROJECT_NAME = 60

@@ -5,7 +5,8 @@ import { layoutLabel } from './geometry'
 
 interface Instance {
   label: LabelDefinition
-  mirrored: boolean
+  mirrorX: boolean
+  mirrorY: boolean
   width: number
   height: number
   inner: string
@@ -24,10 +25,11 @@ export function packProject(
     if (!label) continue
     const count = clamp(Math.floor(Number(entry.count) || 0), 0, 999)
     for (let i = 0; i < count; i += 1) {
-      const layout = layoutLabel(label, entry.mirrored)
+      const layout = layoutLabel(label, entry.mirrorX, entry.mirrorY)
       instances.push({
         label,
-        mirrored: entry.mirrored,
+        mirrorX: entry.mirrorX,
+        mirrorY: entry.mirrorY,
         width: layout.width,
         height: layout.height,
         inner: layout.inner,
@@ -64,7 +66,8 @@ export function packProject(
     }
     placements.push({
       label: instance.label,
-      mirrored: instance.mirrored,
+      mirrorX: instance.mirrorX,
+      mirrorY: instance.mirrorY,
       x: cursorX,
       y: cursorY,
       width: instance.width,

@@ -18,7 +18,6 @@ export function makeLabel(overrides: Partial<LabelDefinition> = {}): LabelDefini
     gridStep: DEFAULT_GRID_STEP,
     textOrientation: 'horizontal',
     verticalTextDirection: 'up',
-    nameSide: 'right',
     showName: true,
     pins: [makePin('A'), makePin('B'), makePin('C'), makePin('D')],
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -33,7 +32,8 @@ export function makeEntry(labelId: string, overrides: Partial<ProjectLabelEntry>
     id: `ple_${counter}`,
     labelId,
     count: 1,
-    mirrored: false,
+    mirrorX: false,
+    mirrorY: false,
     ...overrides,
   }
 }

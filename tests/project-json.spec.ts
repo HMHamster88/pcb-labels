@@ -23,6 +23,37 @@ describe('project JSON', () => {
     expect(() => parseProjectImport('{"format":"other","version":1}')).toThrow(ImportError)
   })
 
+  it('imports legacy v1 mirrored entries as mirrorX/mirrorY', () => {
+    const two = makeLabel({ id: 'two', columns: 2 })
+    const one = makeLabel({ id: 'one', columns: 1 })
+    const project = makeProject({
+      labels: [
+        makeEntry(two.id, { mirrorX: true, mirrorY: false }),
+        makeEntry(one.id, { mirrorX: false, mirrorY: true }),
+      ],
+    })
+    const raw = JSON.parse(createProjectExport(project, [two, one]))
+    raw.version = 1
+    raw.project.labels[0] = {
+      id: 'e1',
+      labelId: two.id,
+      count: 1,
+      mirrored: true,
+    }
+    raw.project.labels[1] = {
+      id: 'e2',
+      labelId: one.id,
+      count: 1,
+      mirrored: true,
+    }
+
+    const parsed = parseProjectImport(JSON.stringify(raw))
+    expect(parsed.project.labels[0].mirrorX).toBe(true)
+    expect(parsed.project.labels[0].mirrorY).toBe(false)
+    expect(parsed.project.labels[1].mirrorX).toBe(false)
+    expect(parsed.project.labels[1].mirrorY).toBe(true)
+  })
+
   it('rejects an unknown version', () => {
     const label = makeLabel()
     const project = makeProject({ labels: [makeEntry(label.id)] })

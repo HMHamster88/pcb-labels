@@ -82,11 +82,14 @@ function normalizeStoredData(raw: unknown): AppData {
     }
   }
 
+  const columnsById = new Map<string, 1 | 2>()
+  for (const label of labelsById.values()) columnsById.set(label.id, label.columns)
+
   const projectsById = new Map<string, Project>()
   if (Array.isArray(raw.projects)) {
     for (const item of raw.projects) {
       try {
-        const project = normalizeProject(item)
+        const project = normalizeProject(item, columnsById)
         project.labels = project.labels.filter((entry) => labelsById.has(entry.labelId))
         projectsById.set(project.id, project)
       } catch {
@@ -361,7 +364,8 @@ export const useAppStore = defineStore('app', () => {
       id: createId('ple'),
       labelId,
       count: 1,
-      mirrored: false,
+      mirrorX: false,
+      mirrorY: false,
     }
     project.labels.push(entry)
     touchProject(project)
@@ -371,19 +375,17 @@ export const useAppStore = defineStore('app', () => {
   function updateProjectLabel(
     projectId: string,
     entryId: string,
-    patch: { count?: number; mirrored?: boolean },
+    patch: { count?: number; mirrorX?: boolean; mirrorY?: boolean },
   ): void {
     const project = getProject(projectId)
     if (!project) return
     const entry = project.labels.find((item) => item.id === entryId)
     if (!entry) return
-    const label = getLabel(entry.labelId)
     if (patch.count !== undefined) {
       entry.count = clamp(Math.round(Number(patch.count) || 1), 1, MAX_REPEAT)
     }
-    if (patch.mirrored !== undefined) {
-      entry.mirrored = label ? Boolean(patch.mirrored) : false
-    }
+    if (patch.mirrorX !== undefined) entry.mirrorX = Boolean(patch.mirrorX)
+    if (patch.mirrorY !== undefined) entry.mirrorY = Boolean(patch.mirrorY)
     touchProject(project)
   }
 

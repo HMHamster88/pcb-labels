@@ -33,7 +33,6 @@ interface FormState {
   columns: 1 | 2
   textOrientation: 'horizontal' | 'vertical'
   verticalTextDirection: 'up' | 'down'
-  nameSide: 'left' | 'right'
   showName: boolean
 }
 
@@ -44,7 +43,6 @@ const form = reactive<FormState>({
   columns: 1,
   textOrientation: 'horizontal',
   verticalTextDirection: 'up',
-  nameSide: 'right',
   showName: true,
 })
 
@@ -70,7 +68,6 @@ function initFromProps(): void {
     form.columns = props.label.columns
     form.textOrientation = props.label.textOrientation
     form.verticalTextDirection = props.label.verticalTextDirection
-    form.nameSide = props.label.nameSide
     form.showName = props.label.showName
     const split = splitPins(props.label.pins, props.label.columns)
     leftPins.value = split.left.map((pin) => ({ ...pin }))
@@ -82,7 +79,6 @@ function initFromProps(): void {
     form.columns = 1
     form.textOrientation = 'horizontal'
     form.verticalTextDirection = 'up'
-    form.nameSide = 'right'
     form.showName = true
     leftPins.value = defaultPins()
     rightPins.value = []
@@ -107,7 +103,6 @@ const previewLabel = computed<LabelDefinition>(() => ({
   gridStep: Number(form.gridStep) || DEFAULT_GRID_STEP,
   textOrientation: form.textOrientation,
   verticalTextDirection: form.verticalTextDirection,
-  nameSide: form.nameSide,
   showName: form.showName,
   pins: flatPins.value,
   createdAt: props.label?.createdAt ?? '',
@@ -186,7 +181,6 @@ function input(): LabelInput {
     gridStep: Number(form.gridStep),
     textOrientation: form.textOrientation,
     verticalTextDirection: form.verticalTextDirection,
-    nameSide: form.nameSide,
     showName: form.showName,
     pins: flatPins.value.map((pin) => ({ ...pin, text: pin.text })),
   }
@@ -350,30 +344,6 @@ const usageNames = computed(() => props.usageProjects.map((project) => project.n
             <span class="hint">{{ t('labels.form.directionHint') }}</span>
           </div>
 
-          <div class="form-row">
-            <label>
-              {{ t('common.nameSide') }}
-              <span class="label-note">{{ t('labels.form.nameSideHint') }}</span>
-            </label>
-            <div class="segmented" :class="{ disabled: form.columns === 2 }">
-              <button
-                type="button"
-                :disabled="form.columns === 2"
-                :class="{ active: form.nameSide === 'left' }"
-                @click="form.nameSide = 'left'"
-              >
-                {{ t('labels.form.nameSideLeft') }}
-              </button>
-              <button
-                type="button"
-                :disabled="form.columns === 2"
-                :class="{ active: form.nameSide === 'right' }"
-                @click="form.nameSide = 'right'"
-              >
-                {{ t('labels.form.nameSideRight') }}
-              </button>
-            </div>
-          </div>
         </div>
 
         <div class="toggle-row">

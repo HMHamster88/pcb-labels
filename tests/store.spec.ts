@@ -12,7 +12,6 @@ function labelInput(name = 'Arduino Nano'): LabelInput {
     gridStep: 2.54,
     textOrientation: 'horizontal',
     verticalTextDirection: 'up',
-    nameSide: 'right',
     showName: true,
     pins: [makePin('A'), makePin('B')],
   }
@@ -74,8 +73,9 @@ describe('app store', () => {
     const project = store.createProject('Mirror test')
     const entry = store.addLabelToProject(project.id, saved.label.id)
     if (!entry) throw new Error('entry not created')
-    store.updateProjectLabel(project.id, entry.id, { mirrored: true })
-    expect(store.getProject(project.id)?.labels[0].mirrored).toBe(true)
+    store.updateProjectLabel(project.id, entry.id, { mirrorX: true, mirrorY: true })
+    expect(store.getProject(project.id)?.labels[0].mirrorX).toBe(true)
+    expect(store.getProject(project.id)?.labels[0].mirrorY).toBe(true)
   })
 
   it('reuses a label by name when the imported id is different', () => {

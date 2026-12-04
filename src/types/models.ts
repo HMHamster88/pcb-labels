@@ -1,7 +1,6 @@
 export type Locale = 'ru' | 'en'
 export type TextOrientation = 'horizontal' | 'vertical'
 export type VerticalTextDirection = 'up' | 'down'
-export type NameSide = 'left' | 'right'
 export type PageSize = 'A4'
 
 export interface Pin {
@@ -18,7 +17,6 @@ export interface LabelDefinition {
   gridStep: number
   textOrientation: TextOrientation
   verticalTextDirection: VerticalTextDirection
-  nameSide: NameSide
   showName: boolean
   pins: Pin[]
   createdAt: string
@@ -31,7 +29,8 @@ export interface ProjectLabelEntry {
   id: string
   labelId: string
   count: number
-  mirrored: boolean
+  mirrorX: boolean
+  mirrorY: boolean
 }
 
 export interface ProjectPageSettings {
@@ -71,7 +70,8 @@ export interface LabelLayout {
 
 export interface PlacedLabel {
   label: LabelDefinition
-  mirrored: boolean
+  mirrorX: boolean
+  mirrorY: boolean
   x: number
   y: number
   width: number

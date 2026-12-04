@@ -26,12 +26,12 @@ describe('geometry', () => {
       pins: [makePin('LEFT'), makePin('RIGHT')],
     })
     const normal = layoutLabel(label).inner
-    const mirrored = layoutLabel(label, true).inner
+    const mirrored = layoutLabel(label, true, false).inner
     expect(normal.indexOf('>LEFT</text>')).toBeLessThan(normal.indexOf('>RIGHT</text>'))
     expect(mirrored.indexOf('>RIGHT</text>')).toBeLessThan(mirrored.indexOf('>LEFT</text>'))
   })
 
-  it('reverses pin order for a mirrored one-column label', () => {
+  it('reverses pin order for a vertically mirrored one-column label', () => {
     const label = makeLabel({
       columns: 1,
       showName: false,
@@ -40,7 +40,40 @@ describe('geometry', () => {
     const texts = (svg: string) =>
       [...svg.matchAll(/>([^<]+)<\/text>/g)].map((match) => match[1])
     expect(texts(layoutLabel(label).inner)).toEqual(['A', 'B', 'C', 'D'])
-    expect(texts(layoutLabel(label, true).inner)).toEqual(['D', 'C', 'B', 'A'])
+    expect(texts(layoutLabel(label, false, true).inner)).toEqual(['D', 'C', 'B', 'A'])
+  })
+
+  it('moves title left and aligns pins right for a horizontally mirrored one-column label', () => {
+    const label = makeLabel({
+      columns: 1,
+      width: 9,
+      showName: true,
+      pins: [makePin('A'), makePin('B')],
+    })
+    const normal = layoutLabel(label).inner
+    const mirrored = layoutLabel(label, true, false).inner
+    expect(normal).toContain('translate(7.9')
+    expect(normal).toContain('x="0.5"')
+    expect(mirrored).toContain('translate(1.1')
+    expect(mirrored).toContain('x="8.5"')
+    expect(mirrored).toContain('text-anchor="end"')
+  })
+
+  it('reverses rows while preserving left/right pairs for two columns', () => {
+    const label = makeLabel({
+      columns: 2,
+      showName: false,
+      pins: [makePin('A'), makePin('B'), makePin('C'), makePin('D'), makePin('E')],
+    })
+    const texts = (svg: string) =>
+      [...svg.matchAll(/>([^<]+)<\/text>/g)].map((match) => match[1])
+    expect(texts(layoutLabel(label, false, true).inner)).toEqual([
+      'C',
+      'B',
+      'E',
+      'A',
+      'D',
+    ])
   })
 
   it('auto-sizes each pin and rotates only vertical text', () => {
@@ -62,13 +95,6 @@ describe('geometry', () => {
     expect(layoutLabel(label).inner).toContain('rotate(90)')
     const up = makeLabel({ textOrientation: 'vertical', verticalTextDirection: 'up' })
     expect(layoutLabel(up).inner).toContain('rotate(-90)')
-  })
-
-  it('places the name on the chosen side for one column', () => {
-    const left = layoutLabel(makeLabel({ columns: 1, nameSide: 'left', width: 9 })).inner
-    const right = layoutLabel(makeLabel({ columns: 1, nameSide: 'right', width: 9 })).inner
-    expect(left).toContain('translate(1.1')
-    expect(right).toContain('translate(7.9')
   })
 
   it('renders a standalone preview with the label grid', () => {

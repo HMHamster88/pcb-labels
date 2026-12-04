@@ -88,32 +88,42 @@ function textElement({
   )}" text-anchor="${anchor}" ${common}>${escapeXml(text)}</text>`
 }
 
-export function layoutLabel(label: LabelDefinition, mirrored = false): LabelLayout {
+export function layoutLabel(
+  label: LabelDefinition,
+  mirrorX = false,
+  mirrorY = false,
+): LabelLayout {
   const W = Math.max(0.1, label.width)
   const g = Math.max(0.1, label.gridStep)
   const columns = label.columns
   const rotatedText = label.textOrientation === 'vertical'
   const angle = label.verticalTextDirection === 'down' ? 90 : -90
-  const nameSide = label.nameSide
 
   const split = splitPins(label.pins, columns)
   let left = split.left
   let right = split.right
-  if (mirrored) {
-    if (columns === 2) {
-      ;[left, right] = [right, left]
-    } else {
-      left = [...left].reverse()
-    }
-  }
-  const rows = Math.max(left.length, right.length)
-  const H = rows * g
 
+  // Horizontal reflection: swap columns for 2-column labels. For a 1-column
+  // label it moves the title to the left and aligns the pins to the right.
+  if (mirrorX && columns === 2) {
+    ;[left, right] = [right, left]
+  }
+
+  const rowCount = Math.max(left.length, right.length)
+  const rowPairs = Array.from({ length: rowCount }, (_, index) => ({
+    left: left[index],
+    right: right[index],
+  }))
+  if (mirrorY) rowPairs.reverse()
+
+  const H = rowCount * g
   const gutter = label.showName ? TITLE_GUTTER : 0
   const pinAreaW = Math.max(0.6, W - gutter - 2 * PADDING)
   const columnW = columns === 2 ? pinAreaW / 2 : pinAreaW
   const cellH = Math.max(0.6, g - (rotatedText ? VERTICAL_ROW_GAP : ROW_GAP))
-  const pinStartX = columns === 1 && nameSide === 'left' ? gutter + PADDING : PADDING
+  const titleOnLeft = columns === 1 && mirrorX
+  const pinStartX = titleOnLeft ? gutter + PADDING : PADDING
+  const pinEndX = columns === 1 && !titleOnLeft ? W - gutter - PADDING : W - PADDING
 
   const parts: string[] = []
   parts.push(
@@ -130,7 +140,7 @@ export function layoutLabel(label: LabelDefinition, mirrored = false): LabelLayo
       MIN_FONT_SIZE,
       Math.min(TITLE_FONT_SIZE, Math.max(0.6, gutter - 0.3), byHeight),
     )
-    const titleX = columns === 2 ? W / 2 : nameSide === 'left' ? gutter / 2 : W - gutter / 2
+    const titleX = columns === 2 ? W / 2 : titleOnLeft ? gutter / 2 : W - gutter / 2
     parts.push(
       textElement({
         text: label.name,
@@ -145,47 +155,47 @@ export function layoutLabel(label: LabelDefinition, mirrored = false): LabelLayo
 
   const pinFontSizes: number[] = []
 
-  for (let i = 0; i < rows; i += 1) {
+  for (let i = 0; i < rowPairs.length; i += 1) {
+    const row = rowPairs[i]
     const cy = (i + 0.5) * g
-    const leftPin = left[i]
-    const rightPin = right[i]
 
-    if (leftPin && leftPin.text.trim()) {
-      const size = fitFontSize(leftPin.text, columnW, cellH, PIN_FONT_SIZE, rotatedText)
+    if (row.left && row.left.text.trim()) {
+      const size = fitFontSize(row.left.text, columnW, cellH, PIN_FONT_SIZE, rotatedText)
       pinFontSizes.push(size)
       if (rotatedText) {
+        const cx = columns === 2 ? PADDING + columnW / 2 : pinStartX + columnW / 2
         parts.push(
           textElement({
-            text: leftPin.text,
-            color: leftPin.color,
+            text: row.left.text,
+            color: row.left.color,
             size,
             anchor: 'middle',
-            rotateAround: { x: pinStartX + columnW / 2, y: cy },
+            rotateAround: { x: cx, y: cy },
             angle,
           }),
         )
       } else {
         parts.push(
           textElement({
-            text: leftPin.text,
-            color: leftPin.color,
+            text: row.left.text,
+            color: row.left.color,
             size,
-            x: pinStartX,
+            x: columns === 2 ? PADDING : mirrorX ? pinEndX : pinStartX,
             y: cy,
-            anchor: 'start',
+            anchor: columns === 2 || !mirrorX ? 'start' : 'end',
           }),
         )
       }
     }
 
-    if (rightPin && rightPin.text.trim()) {
-      const size = fitFontSize(rightPin.text, columnW, cellH, PIN_FONT_SIZE, rotatedText)
+    if (row.right && row.right.text.trim()) {
+      const size = fitFontSize(row.right.text, columnW, cellH, PIN_FONT_SIZE, rotatedText)
       pinFontSizes.push(size)
       if (rotatedText) {
         parts.push(
           textElement({
-            text: rightPin.text,
-            color: rightPin.color,
+            text: row.right.text,
+            color: row.right.color,
             size,
             anchor: 'middle',
             rotateAround: { x: W - PADDING - columnW / 2, y: cy },
@@ -195,8 +205,8 @@ export function layoutLabel(label: LabelDefinition, mirrored = false): LabelLayo
       } else {
         parts.push(
           textElement({
-            text: rightPin.text,
-            color: rightPin.color,
+            text: row.right.text,
+            color: row.right.color,
             size,
             x: W - PADDING,
             y: cy,

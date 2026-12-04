@@ -122,8 +122,12 @@ function changeCount(entry: ProjectLabelEntry, delta: number): void {
   store.updateProjectLabel(projectId.value, entry.id, { count: entry.count + delta })
 }
 
-function toggleMirror(entry: ProjectLabelEntry): void {
-  store.updateProjectLabel(projectId.value, entry.id, { mirrored: !entry.mirrored })
+function toggleMirrorX(entry: ProjectLabelEntry): void {
+  store.updateProjectLabel(projectId.value, entry.id, { mirrorX: !entry.mirrorX })
+}
+
+function toggleMirrorY(entry: ProjectLabelEntry): void {
+  store.updateProjectLabel(projectId.value, entry.id, { mirrorY: !entry.mirrorY })
 }
 
 function saveName(): void {
@@ -306,19 +310,31 @@ function saveNow(): void {
                 <span v-if="labelFor(entry)?.textOrientation === 'vertical'" class="pill">
                   {{ t('common.verticalText') }}
                 </span>
-                <span v-if="entry.mirrored" class="pill pill-orange">
-                  {{ t('common.mirrored') }}
+                <span v-if="entry.mirrorX" class="pill pill-orange">
+                  {{ t('common.mirrorX') }}
+                </span>
+                <span v-if="entry.mirrorY" class="pill pill-orange">
+                  {{ t('common.mirrorY') }}
                 </span>
               </div>
               <div class="row-actions" @click.stop>
                 <button
                   class="icon-btn"
                   type="button"
-                  :title="t('editor.mirrorHint')"
-                  :class="{ active: entry.mirrored }"
-                  @click="toggleMirror(entry)"
+                  :title="t('editor.mirrorXHint')"
+                  :class="{ active: entry.mirrorX }"
+                  @click="toggleMirrorX(entry)"
                 >
                   <Icon name="mirror" />
+                </button>
+                <button
+                  class="icon-btn"
+                  type="button"
+                  :title="t('editor.mirrorYHint')"
+                  :class="{ active: entry.mirrorY }"
+                  @click="toggleMirrorY(entry)"
+                >
+                  <Icon name="mirror" class="rotate-90" />
                 </button>
                 <button
                   class="icon-btn"

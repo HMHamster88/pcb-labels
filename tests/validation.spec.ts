@@ -9,7 +9,6 @@ const input = (overrides = {}) => ({
   gridStep: 2.54,
   textOrientation: 'horizontal' as const,
   verticalTextDirection: 'up' as const,
-  nameSide: 'right' as const,
   showName: true,
   pins: [makePin('A')],
   ...overrides,

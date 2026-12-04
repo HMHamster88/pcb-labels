@@ -85,10 +85,6 @@ export function validateLabelInput(
   if (input.verticalTextDirection !== 'up' && input.verticalTextDirection !== 'down') {
     issues.push({ field: 'direction', key: 'validation.directionInvalid' })
   }
-  if (input.nameSide !== 'left' && input.nameSide !== 'right') {
-    issues.push({ field: 'nameSide', key: 'validation.nameSideInvalid' })
-  }
-
   return issues
 }
 

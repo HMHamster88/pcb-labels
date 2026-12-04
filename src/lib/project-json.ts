@@ -85,7 +85,6 @@ export function normalizeLabel(raw: unknown): LabelDefinition {
     gridStep: gridStep > 0 ? gridStep : DEFAULT_GRID_STEP,
     textOrientation: raw.textOrientation === 'vertical' ? 'vertical' : 'horizontal',
     verticalTextDirection: raw.verticalTextDirection === 'down' ? 'down' : 'up',
-    nameSide: raw.nameSide === 'left' ? 'left' : 'right',
     showName: asBoolean(raw.showName, true),
     pins,
     createdAt,
@@ -93,25 +92,45 @@ export function normalizeLabel(raw: unknown): LabelDefinition {
   }
 }
 
-function normalizeProjectEntry(raw: unknown): ProjectLabelEntry {
+function normalizeProjectEntry(
+  raw: unknown,
+  columnsById?: Map<string, 1 | 2>,
+): ProjectLabelEntry {
   if (!isRecord(raw)) throw new ImportError('import.invalidProjectLabel')
   const labelId = asString(raw.labelId)
   if (!labelId) throw new ImportError('import.invalidProjectLabel')
+
+  const hasNewFlags =
+    typeof raw.mirrorX === 'boolean' || typeof raw.mirrorY === 'boolean'
+  let mirrorX = asBoolean(raw.mirrorX, false)
+  let mirrorY = asBoolean(raw.mirrorY, false)
+
+  // Legacy v1: a single `mirrored` flag. For 2-column labels it swapped
+  // columns, for 1-column labels it reversed the pins.
+  if (!hasNewFlags && asBoolean(raw.mirrored, false)) {
+    if (columnsById?.get(labelId) === 2) mirrorX = true
+    else mirrorY = true
+  }
+
   return {
     id: asString(raw.id) || createId('ple'),
     labelId,
     count: clamp(Math.round(asFiniteNumber(raw.count, 1)), 1, MAX_REPEAT),
-    mirrored: asBoolean(raw.mirrored, false),
+    mirrorX,
+    mirrorY,
   }
 }
 
-export function normalizeProject(raw: unknown): Project {
+export function normalizeProject(
+  raw: unknown,
+  columnsById?: Map<string, 1 | 2>,
+): Project {
   if (!isRecord(raw)) throw new ImportError('import.invalidProject')
   const name = asString(raw.name).trim().slice(0, MAX_PROJECT_NAME)
   if (!name) throw new ImportError('import.invalidProjectName')
   const pageRaw = isRecord(raw.page) ? raw.page : {}
   const entriesRaw = Array.isArray(raw.labels) ? raw.labels : []
-  const entries = entriesRaw.map(normalizeProjectEntry)
+  const entries = entriesRaw.map((entry) => normalizeProjectEntry(entry, columnsById))
   const createdAt = asString(raw.createdAt) || nowIso()
   const updatedAt = asString(raw.updatedAt) || createdAt
   return {
@@ -156,18 +175,22 @@ export function parseProjectImport(text: string): {
   }
   if (!isRecord(raw)) throw new ImportError('import.invalidFormat')
   if (raw.format !== PROJECT_EXPORT_FORMAT) throw new ImportError('import.invalidFormat')
-  if (raw.version !== PROJECT_EXPORT_VERSION) throw new ImportError('import.invalidVersion')
+  if (raw.version !== 1 && raw.version !== 2) {
+    throw new ImportError('import.invalidVersion')
+  }
   if (!isRecord(raw.project)) throw new ImportError('import.invalidProject')
   if (!Array.isArray(raw.labels)) throw new ImportError('import.invalidLabels')
 
   const labels = raw.labels.map(normalizeLabel)
   const ids = new Set<string>()
+  const columnsById = new Map<string, 1 | 2>()
   for (const label of labels) {
     if (ids.has(label.id)) throw new ImportError('import.duplicateLabelId')
     ids.add(label.id)
+    columnsById.set(label.id, label.columns)
   }
 
-  const project = normalizeProject(raw.project)
+  const project = normalizeProject(raw.project, columnsById)
   for (const entry of project.labels) {
     if (!ids.has(entry.labelId)) throw new ImportError('import.missingLabel')
   }

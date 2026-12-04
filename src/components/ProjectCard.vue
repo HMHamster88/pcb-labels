@@ -43,8 +43,11 @@ const positionCount = computed(() => props.project.labels.length)
       </p>
       <div class="tag-row">
         <span class="pill">{{ t('common.instances', { count: stickerCount }) }}</span>
-        <span v-if="project.labels.some((entry) => entry.mirrored)" class="pill pill-orange">
-          {{ t('common.mirrored') }}
+        <span v-if="project.labels.some((entry) => entry.mirrorX)" class="pill pill-orange">
+          {{ t('common.mirrorX') }}
+        </span>
+        <span v-if="project.labels.some((entry) => entry.mirrorY)" class="pill pill-orange">
+          {{ t('common.mirrorY') }}
         </span>
         <span
           v-if="project.labels.some((entry) => labels.find((label) => label.id === entry.labelId)?.textOrientation === 'vertical')"
