@@ -1,4 +1,4 @@
-import type { Locale } from '@/types/models'
+import type { Locale, Rotation } from '@/types/models'
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -27,6 +27,10 @@ export function isValidColor(value: string): boolean {
 
 export function safeColor(value: string, fallback = '#000000'): string {
   return isValidColor(value) ? value.trim() : fallback
+}
+
+export function normalizeRotation(value: unknown): Rotation {
+  return value === 90 || value === 180 || value === 270 ? value : 0
 }
 
 export function formatDate(iso: string | number | Date, locale: Locale): string {

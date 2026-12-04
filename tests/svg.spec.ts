@@ -16,6 +16,22 @@ describe('svg generation', () => {
     expect(result.pages[0]).not.toContain('Infinity')
   })
 
+  it('applies label rotation and optional preview dimming', () => {
+    const label = makeLabel({ id: 'l1', width: 12 })
+    const entry = makeEntry(label.id, { rotation: 90 })
+    const project = makeProject({ labels: [entry] })
+    const rotated = generateProjectSheets(project, [label]).pages[0]
+    expect(rotated).toContain('rotate(90)')
+
+    const dimmed = generateProjectSheets(project, [label], {
+      dimmedEntryIds: new Set([entry.id]),
+    }).pages[0]
+    expect(dimmed).toContain('opacity="0.35"')
+
+    const normal = generateProjectSheets(project, [label]).pages[0]
+    expect(normal).not.toContain('opacity="0.35"')
+  })
+
   it('escapes user text', () => {
     const label = makeLabel({
       id: 'l1',

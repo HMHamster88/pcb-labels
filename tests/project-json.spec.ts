@@ -23,6 +23,15 @@ describe('project JSON', () => {
     expect(() => parseProjectImport('{"format":"other","version":1}')).toThrow(ImportError)
   })
 
+  it('round-trips label rotation', () => {
+    const label = makeLabel({ id: 'rot' })
+    const project = makeProject({
+      labels: [makeEntry(label.id, { rotation: 270 })],
+    })
+    const parsed = parseProjectImport(createProjectExport(project, [label]))
+    expect(parsed.project.labels[0].rotation).toBe(270)
+  })
+
   it('imports legacy v1 mirrored entries as mirrorX/mirrorY', () => {
     const two = makeLabel({ id: 'two', columns: 2 })
     const one = makeLabel({ id: 'one', columns: 1 })

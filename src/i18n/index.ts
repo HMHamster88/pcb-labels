@@ -54,6 +54,7 @@ const messages: Record<Locale, Record<string, string>> = {
     'common.count': 'Количество',
     'common.mirrorX': 'Отражение ↔',
     'common.mirrorY': 'Отражение ↕',
+    'common.rotated': 'Повёрнута',
     'common.horizontal': 'Горизонтально',
     'common.vertical': 'Вертикально',
     'common.up': 'Снизу вверх',
@@ -241,6 +242,8 @@ const messages: Record<Locale, Record<string, string>> = {
     'editor.mirrorXHint':
       'Отражение ↔: 1 колонка — меняет местами пины и название, пины выравниваются по правому краю; 2 колонки — меняет колонки местами.',
     'editor.mirrorYHint': 'Отражение ↕: меняет порядок рядов на обратный.',
+    'editor.rotateHint': 'Повернуть метку на 90°',
+    'editor.rotationTag': '↻ {angle}°',
     'editor.removeEntry': 'Удалить из проекта',
     'editor.moveUp': 'Переместить выше',
     'editor.moveDown': 'Переместить ниже',
@@ -365,6 +368,7 @@ const messages: Record<Locale, Record<string, string>> = {
     'common.count': 'Count',
     'common.mirrorX': 'Mirror ↔',
     'common.mirrorY': 'Mirror ↕',
+    'common.rotated': 'Rotated',
     'common.horizontal': 'Horizontal',
     'common.vertical': 'Vertical',
     'common.up': 'Bottom to top',
@@ -551,6 +555,8 @@ const messages: Record<Locale, Record<string, string>> = {
     'editor.mirrorXHint':
       'Mirror ↔: 1 column — swaps pins and name, pins align to the right; 2 columns — swaps columns.',
     'editor.mirrorYHint': 'Mirror ↕: reverses the row order.',
+    'editor.rotateHint': 'Rotate label by 90°',
+    'editor.rotationTag': '↻ {angle}°',
     'editor.removeEntry': 'Remove from project',
     'editor.moveUp': 'Move up',
     'editor.moveDown': 'Move down',

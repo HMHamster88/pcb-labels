@@ -1,6 +1,7 @@
 export type Locale = 'ru' | 'en'
 export type TextOrientation = 'horizontal' | 'vertical'
 export type VerticalTextDirection = 'up' | 'down'
+export type Rotation = 0 | 90 | 180 | 270
 export type PageSize = 'A4'
 
 export interface Pin {
@@ -31,6 +32,7 @@ export interface ProjectLabelEntry {
   count: number
   mirrorX: boolean
   mirrorY: boolean
+  rotation: Rotation
 }
 
 export interface ProjectPageSettings {
@@ -73,6 +75,7 @@ export interface PlacedLabel {
   label: LabelDefinition
   mirrorX: boolean
   mirrorY: boolean
+  rotation: Rotation
   x: number
   y: number
   width: number

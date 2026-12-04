@@ -37,10 +37,18 @@ const previewProject = computed(() => {
     ? selectionStore.filterProject(project.value)
     : project.value
 })
+const dimmedEntryIds = computed(() => {
+  if (showOnlySelected.value) return new Set<string>()
+  return new Set(
+    entryIds.value.filter((id) => !selectionStore.isSelected(projectId.value, id)),
+  )
+})
 
 const sheets = computed(() =>
   previewProject.value
-    ? generateProjectSheets(previewProject.value, store.labels)
+    ? generateProjectSheets(previewProject.value, store.labels, {
+        dimmedEntryIds: dimmedEntryIds.value,
+      })
     : { pages: [], pageCount: 0, instanceCount: 0 },
 )
 
@@ -153,6 +161,11 @@ function toggleMirrorX(entry: ProjectLabelEntry): void {
 
 function toggleMirrorY(entry: ProjectLabelEntry): void {
   store.updateProjectLabel(projectId.value, entry.id, { mirrorY: !entry.mirrorY })
+}
+
+function rotateEntry(entry: ProjectLabelEntry): void {
+  const next = ((entry.rotation + 90) % 360) as 0 | 90 | 180 | 270
+  store.updateProjectLabel(projectId.value, entry.id, { rotation: next })
 }
 
 function isSelectedForPrint(entryId: string): boolean {
@@ -438,8 +451,20 @@ function saveNow(): void {
                 <span v-if="entry.mirrorY" class="pill pill-orange">
                   {{ t('common.mirrorY') }}
                 </span>
+                <span v-if="entry.rotation" class="pill pill-blue">
+                  {{ t('editor.rotationTag', { angle: entry.rotation }) }}
+                </span>
               </div>
               <div class="row-actions" @click.stop>
+                <button
+                  class="icon-btn"
+                  type="button"
+                  :title="t('editor.rotateHint')"
+                  :class="{ active: entry.rotation !== 0 }"
+                  @click="rotateEntry(entry)"
+                >
+                  <Icon name="rotate" />
+                </button>
                 <button
                   class="icon-btn"
                   type="button"

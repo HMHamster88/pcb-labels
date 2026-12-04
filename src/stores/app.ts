@@ -19,7 +19,7 @@ import {
   STORAGE_KEY,
   BROKEN_STORAGE_KEY,
 } from '@/lib/constants'
-import { clamp, isValidColor, nowIso } from '@/lib/format'
+import { clamp, isValidColor, normalizeRotation, nowIso } from '@/lib/format'
 import { createId } from '@/lib/id'
 import { validateLabelInput, type ValidationIssue } from '@/lib/validation'
 import {
@@ -366,6 +366,7 @@ export const useAppStore = defineStore('app', () => {
       count: 1,
       mirrorX: false,
       mirrorY: false,
+      rotation: 0,
     }
     project.labels.push(entry)
     touchProject(project)
@@ -375,7 +376,7 @@ export const useAppStore = defineStore('app', () => {
   function updateProjectLabel(
     projectId: string,
     entryId: string,
-    patch: { count?: number; mirrorX?: boolean; mirrorY?: boolean },
+    patch: { count?: number; mirrorX?: boolean; mirrorY?: boolean; rotation?: number },
   ): void {
     const project = getProject(projectId)
     if (!project) return
@@ -386,6 +387,7 @@ export const useAppStore = defineStore('app', () => {
     }
     if (patch.mirrorX !== undefined) entry.mirrorX = Boolean(patch.mirrorX)
     if (patch.mirrorY !== undefined) entry.mirrorY = Boolean(patch.mirrorY)
+    if (patch.rotation !== undefined) entry.rotation = normalizeRotation(patch.rotation)
     touchProject(project)
   }
 

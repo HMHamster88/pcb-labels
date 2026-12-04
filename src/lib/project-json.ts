@@ -14,7 +14,7 @@ import {
   PROJECT_EXPORT_FORMAT,
   PROJECT_EXPORT_VERSION,
 } from './constants'
-import { clamp, isValidColor, nowIso } from './format'
+import { clamp, isValidColor, normalizeRotation, nowIso } from './format'
 import { createId } from './id'
 
 export interface ProjectExportPayload {
@@ -118,6 +118,7 @@ function normalizeProjectEntry(
     count: clamp(Math.round(asFiniteNumber(raw.count, 1)), 1, MAX_REPEAT),
     mirrorX,
     mirrorY,
+    rotation: normalizeRotation(raw.rotation),
   }
 }
 

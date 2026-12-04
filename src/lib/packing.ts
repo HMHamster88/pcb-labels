@@ -1,6 +1,6 @@
 import type { LabelDefinition, Project, SheetPage, PlacedLabel } from '@/types/models'
 import { PAGE_HEIGHT, PAGE_WIDTH } from './constants'
-import { clamp } from './format'
+import { clamp, normalizeRotation } from './format'
 import { layoutLabel } from './geometry'
 
 interface Instance {
@@ -8,6 +8,7 @@ interface Instance {
   label: LabelDefinition
   mirrorX: boolean
   mirrorY: boolean
+  rotation: ReturnType<typeof normalizeRotation>
   width: number
   height: number
   inner: string
@@ -27,13 +28,16 @@ export function packProject(
     const count = clamp(Math.floor(Number(entry.count) || 0), 0, 999)
     for (let i = 0; i < count; i += 1) {
       const layout = layoutLabel(label, entry.mirrorX, entry.mirrorY)
+      const rotation = normalizeRotation(entry.rotation)
+      const rotated = rotation === 90 || rotation === 270
       instances.push({
         entryId: entry.id,
         label,
         mirrorX: entry.mirrorX,
         mirrorY: entry.mirrorY,
-        width: layout.width,
-        height: layout.height,
+        rotation,
+        width: rotated ? layout.height : layout.width,
+        height: rotated ? layout.width : layout.height,
         inner: layout.inner,
       })
     }
@@ -71,6 +75,7 @@ export function packProject(
       label: instance.label,
       mirrorX: instance.mirrorX,
       mirrorY: instance.mirrorY,
+      rotation: instance.rotation,
       x: cursorX,
       y: cursorY,
       width: instance.width,

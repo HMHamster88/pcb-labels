@@ -78,6 +78,19 @@ describe('app store', () => {
     expect(store.getProject(project.id)?.labels[0].mirrorY).toBe(true)
   })
 
+  it('stores rotation per project entry', () => {
+    const store = useAppStore()
+    const saved = store.saveLabel(labelInput('Rotated'))
+    if (!saved.ok) throw new Error('label not saved')
+    const project = store.createProject('Rotation test')
+    const entry = store.addLabelToProject(project.id, saved.label.id)
+    if (!entry) throw new Error('entry not created')
+    store.updateProjectLabel(project.id, entry.id, { rotation: 90 })
+    expect(store.getProject(project.id)?.labels[0].rotation).toBe(90)
+    store.updateProjectLabel(project.id, entry.id, { rotation: 999 })
+    expect(store.getProject(project.id)?.labels[0].rotation).toBe(0)
+  })
+
   it('reuses a label by name when the imported id is different', () => {
     const store = useAppStore()
     const saved = store.saveLabel(labelInput('Arduino Nano'))

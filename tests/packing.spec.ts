@@ -23,6 +23,23 @@ describe('packing', () => {
     expect(pages[0].placements[1].x).toBeGreaterThan(pages[0].placements[0].x)
   })
 
+  it('uses the rotated bounding box for a 90° label', () => {
+    const label = makeLabel({
+      id: 'rot',
+      width: 12,
+      gridStep: 2.54,
+      pins: [makePin('A'), makePin('B'), makePin('C'), makePin('D')],
+    })
+    const project = makeProject({
+      labels: [makeEntry(label.id, { rotation: 90 })],
+    })
+    const pages = packProject(project, new Map([[label.id, label]]))
+    const placement = pages[0].placements[0]
+    expect(placement.rotation).toBe(90)
+    expect(placement.width).toBeCloseTo(10.16, 5)
+    expect(placement.height).toBeCloseTo(12, 5)
+  })
+
   it('places labels edge to edge when the gap is zero', () => {
     const label = makeLabel({ id: 'tight', width: 12, gridStep: 2.54 })
     const project = makeProject({

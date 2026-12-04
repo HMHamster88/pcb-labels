@@ -34,6 +34,7 @@ export function makeEntry(labelId: string, overrides: Partial<ProjectLabelEntry>
     count: 1,
     mirrorX: false,
     mirrorY: false,
+    rotation: 0,
     ...overrides,
   }
 }

@@ -49,6 +49,9 @@ const positionCount = computed(() => props.project.labels.length)
         <span v-if="project.labels.some((entry) => entry.mirrorY)" class="pill pill-orange">
           {{ t('common.mirrorY') }}
         </span>
+        <span v-if="project.labels.some((entry) => entry.rotation)" class="pill pill-blue">
+          {{ t('common.rotated') }}
+        </span>
         <span
           v-if="project.labels.some((entry) => labels.find((label) => label.id === entry.labelId)?.textOrientation === 'vertical')"
           class="pill pill-blue"
